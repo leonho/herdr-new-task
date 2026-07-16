@@ -7,7 +7,13 @@ A [herdr](https://herdr.dev) plugin. The picker is a floating popup (no layout c
 ## Install
 
 ```bash
-herdr plugin link ~/workspace/herdr-new-task
+herdr plugin install leonho/herdr-new-task
+```
+
+Or link a local checkout for development:
+
+```bash
+herdr plugin link /path/to/herdr-new-task
 ```
 
 Keybinding (`~/.config/herdr/config.toml`):
