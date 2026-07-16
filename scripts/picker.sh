@@ -159,8 +159,12 @@ else
   fi
 fi
 
-printf '\ndir:  %s\n\nTask prompt for claude — paste or type, finish with Ctrl-D.\nEmpty prompt opens claude without one.\n\n' "$dir"
-prompt="$(cat || true)"
+printf '\ndir:  %s\n\nPrompt — enter/cmd+enter: launch · shift+enter: newline · esc: cancel\n(paste is safe; empty prompt opens claude without one)\n\n' "$dir"
+set +e
+prompt="$(python3 "$plugin_root/scripts/prompt-input.py")"
+input_status=$?
+set -e
+[ "$input_status" -ne 0 ] && exit 0
 
 label="$(label_from_prompt "$prompt")"
 if [ -n "$label" ]; then
