@@ -22,7 +22,7 @@ Keybinding (`~/.config/herdr/config.toml`):
 [[keys.command]]
 key = "alt+n"
 type = "plugin_action"
-command = "leon.new-task.open"
+command = "leonho.new-task.open"
 description = "new task: pick dir, launch claude"
 ```
 
@@ -59,5 +59,5 @@ Examples: "fix the login redirect bug" → `login-bug`, "add stripe webhook retr
 
 ```bash
 bash scripts/picker.sh --candidates   # print the directory candidate list
-herdr plugin log list --plugin leon.new-task
+herdr plugin log list --plugin leonho.new-task
 ```
