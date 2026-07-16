@@ -2,12 +2,12 @@ id = "leonho.new-task"
 name = "New Task"
 version = "0.1.0"
 min_herdr_version = "0.7.0"
-description = "Pick a project directory, open a new tab in its space, and launch claude with your prompt."
+description = "Pick a project directory, open a new tab in its space, and launch a code agent with your prompt."
 platforms = ["macos", "linux"]
 
 [[actions]]
 id = "open"
-title = "New task: pick dir, launch claude"
+title = "New task: pick dir, launch code agent"
 contexts = ["pane", "workspace"]
 command = ["bash", "scripts/open.sh"]
 

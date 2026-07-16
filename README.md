@@ -1,6 +1,6 @@
 # herdr-new-task
 
-One keystroke → fuzzy-pick a project directory → paste a prompt → new tab opens in the right space with `claude` running in that directory.
+One keystroke → fuzzy-pick a project directory → paste a prompt → new tab opens in the right space with your chosen code agent running in that directory.
 
 A [herdr](https://herdr.dev) plugin. The picker is a floating popup (no layout churn). Directory candidates come from herdr itself: every pane's live cwd, tagged with its workspace and sorted by how many panes work there. Typing any other path works too; the space is resolved by prefix match (or asked explicitly).
 
@@ -23,16 +23,16 @@ Keybinding (`~/.config/herdr/config.toml`):
 key = "alt+n"
 type = "plugin_action"
 command = "leonho.new-task.open"
-description = "new task: pick dir, launch claude"
+description = "new task: pick dir, launch code agent"
 ```
 
 Then `herdr server reload-config`.
 
 ## Usage
 
-- `alt+n` (or action "New task: pick dir, launch claude")
+- `alt+n` (or action "New task: pick dir, launch code agent")
 - Pick a directory, or type a path (offers to create it if missing)
-- Paste/type the task prompt: `enter` launches, `shift+enter`/`alt+enter` inserts a newline, pasted newlines stay literal (bracketed paste), `Ctrl-D` still works; empty prompt just opens `claude`
+- Paste/type the task prompt. It starts with `claude`; press `tab` to cycle through `claude` → `codex` → `pi`. `enter` launches, `shift+enter`/`alt+enter` inserts a newline, pasted newlines and tabs stay literal (bracketed paste), and `Ctrl-D` still submits. An empty prompt opens the selected agent without a prompt.
 - `Esc` anywhere cancels
 
 The reader accepts both CSI-u (`ESC[13;<mod>u`) and xterm modifyOtherKeys

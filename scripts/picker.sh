@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # New Task picker: fuzzy-pick a project directory (space implied), capture a
-# prompt, then open a new tab in that space and launch claude there.
+# prompt, then open a new tab in that space and launch the selected code agent.
 set -euo pipefail
 
 herdr="${HERDR_BIN_PATH:-herdr}"
@@ -159,12 +159,19 @@ else
   fi
 fi
 
-printf '\ndir:  %s\n\nPrompt — enter: launch · shift+enter: newline · esc: cancel\n(paste is safe; empty prompt opens claude without one)\n\n' "$dir"
+mkdir -p "$state_dir"
+agent_file="$state_dir/agent-$$.txt"
 set +e
-prompt="$(python3 "$plugin_root/scripts/prompt-input.py")"
+prompt="$(python3 "$plugin_root/scripts/prompt-input.py" \
+  --agent-output "$agent_file" --directory "$dir")"
 input_status=$?
 set -e
-[ "$input_status" -ne 0 ] && exit 0
+if [ "$input_status" -ne 0 ]; then
+  rm -f "$agent_file"
+  exit 0
+fi
+agent="$(cat "$agent_file")"
+rm -f "$agent_file"
 
 label="$(label_from_prompt "$prompt")"
 if [ -n "$label" ]; then
@@ -174,13 +181,13 @@ else
 fi
 pane="$(jq -r '.result.root_pane.pane_id' <<<"$resp")"
 
-find "$state_dir" -name 'prompt-*.txt' -mmin +1440 -delete 2>/dev/null || true
+find "$state_dir" \( -name 'prompt-*.txt' -o -name 'agent-*.txt' \) -mmin +1440 -delete 2>/dev/null || true
 
 sleep 0.3
 if [ -n "$prompt" ]; then
   pf="$state_dir/prompt-$$.txt"
   printf '%s' "$prompt" >"$pf"
-  "$herdr" pane run "$pane" "claude \"\$(cat '$pf')\""
+  "$herdr" pane run "$pane" "$agent \"\$(cat '$pf')\""
 else
-  "$herdr" pane run "$pane" "claude"
+  "$herdr" pane run "$pane" "$agent"
 fi
