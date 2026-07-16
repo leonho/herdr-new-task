@@ -31,6 +31,20 @@ Then `herdr server reload-config`.
 
 Requires `fzf` and `jq`.
 
+## Tab labels
+
+The new tab gets a short, noun-first, hyphen-joined label derived from the prompt (no LLM), first match wins:
+
+1. ticket ref (`LH-482`, `#327`)
+2. `` `backticked` `` code token
+3. path basename (`src/pages/pricing.astro` → `pricing.astro`)
+4. camelCase / snake_case identifier
+5. "quoted phrase"
+6. first two nouns via macOS NLTagger (`scripts/noun-extract.swift`, auto-built to `bin/` when `swiftc` exists)
+7. fallback: stopwords and leading verbs dropped, first two words
+
+Examples: "fix the login redirect bug" → `login-bug`, "add stripe webhook retries" → `webhook-retries`. Empty prompt keeps herdr's cwd-based label.
+
 ## Debug
 
 ```bash

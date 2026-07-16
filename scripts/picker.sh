@@ -9,6 +9,14 @@ state_dir="${HERDR_PLUGIN_STATE_DIR:-${TMPDIR:-/tmp}}"
 # Pane commands are argv launches, not login shells; make sure fzf/jq resolve.
 PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
+plugin_root="${HERDR_PLUGIN_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+
+# Build the NLTagger noun extractor in the background if it's missing, so
+# noun-based tab labels work from the next run even without a manual build.
+if [ ! -x "$plugin_root/bin/noun-extract" ] && command -v swiftc >/dev/null 2>&1; then
+  (bash "$plugin_root/scripts/build-noun-extract.sh" >/dev/null 2>&1 &)
+fi
+
 # Candidate lines: ws_id \t label \t dir, hottest (most panes) first.
 # Every pane's live cwd is a candidate; worktree workspaces are included
 # because worktrees are normal workspaces.
@@ -22,8 +30,72 @@ candidates() {
     done | sort | uniq -c | sort -rn | sed -E 's/^ *[0-9]+ //'
 }
 
+# Short, noun-first tab label derived from the prompt, hyphen-joined.
+sanitize_label() {
+  tr -cs 'A-Za-z0-9.#_-' '-' <<<"$1" | sed -E 's/^-+//; s/-+$//' | cut -c1-24 | sed -E 's/-+$//'
+}
+
+label_from_prompt() {
+  local p="$1" label="" tok=""
+
+  # 1. ticket / issue ref
+  label="$(grep -oE '[A-Z]{2,10}-[0-9]+|#[0-9]{2,6}' <<<"$p" | head -1)" || true
+
+  # 2. backticked code token
+  if [ -z "$label" ]; then
+    label="$(grep -oE '`[^`]{2,30}`' <<<"$p" | head -1 | tr -d '`')" || true
+  fi
+
+  # 3. path basename
+  if [ -z "$label" ]; then
+    tok="$(tr ' ' '\n' <<<"$p" | grep -E '^[A-Za-z0-9._~/-]*/[A-Za-z0-9._-]+$' | head -1)" || true
+    [ -n "$tok" ] && label="$(basename "$tok")"
+  fi
+
+  # 4. camelCase / snake_case identifier
+  if [ -z "$label" ]; then
+    label="$(tr -c 'A-Za-z0-9_' '\n' <<<"$p" | grep -E '[a-z0-9][A-Z]|[A-Za-z0-9]_[A-Za-z0-9]' | head -1)" || true
+  fi
+
+  # 5. "quoted phrase"
+  if [ -z "$label" ]; then
+    label="$(grep -oE '"[^"]{2,40}"' <<<"$p" | head -1 | tr -d '"' |
+      awk '{ if (NF > 1) print $1 "-" $2; else print $1 }')" || true
+  fi
+
+  # 6. first two nouns via macOS NLTagger
+  if [ -z "$label" ] && [ -x "$plugin_root/bin/noun-extract" ]; then
+    label="$(printf '%s' "$p" | "$plugin_root/bin/noun-extract")" || true
+  fi
+
+  # 7. fallback: drop stopwords and leading verbs, keep first two words
+  if [ -z "$label" ]; then
+    local stop=" the a an to of in on for with and or is are was were be been being do does did can could should would will please you your i we my our this that these those it its at by from as about into over under after before while when where why how new some any all more most just also very really let lets me us "
+    local verbs=" fix add update create remove delete refactor check review write build implement debug investigate look explore test run improve change rename move clean help draft plan make set setup get find show open close use try "
+    local w first="" second=""
+    for w in $(tr -c 'A-Za-z0-9' ' ' <<<"$p" | tr 'A-Z' 'a-z'); do
+      case "$stop" in *" $w "*) continue ;; esac
+      if [ -z "$first" ]; then
+        case "$verbs" in *" $w "*) continue ;; esac
+        first="$w"
+      else
+        second="$w"
+        break
+      fi
+    done
+    label="$first${second:+-$second}"
+  fi
+
+  sanitize_label "$label"
+}
+
 if [ "${1:-}" = "--candidates" ]; then
   candidates
+  exit 0
+fi
+
+if [ "${1:-}" = "--label-from" ]; then
+  label_from_prompt "${2:-}"
   exit 0
 fi
 
@@ -90,7 +162,12 @@ fi
 printf '\ndir:  %s\n\nTask prompt for claude — paste or type, finish with Ctrl-D.\nEmpty prompt opens claude without one.\n\n' "$dir"
 prompt="$(cat || true)"
 
-resp="$("$herdr" tab create --workspace "$ws" --cwd "$dir" --focus)"
+label="$(label_from_prompt "$prompt")"
+if [ -n "$label" ]; then
+  resp="$("$herdr" tab create --workspace "$ws" --cwd "$dir" --label "$label" --focus)"
+else
+  resp="$("$herdr" tab create --workspace "$ws" --cwd "$dir" --focus)"
+fi
 pane="$(jq -r '.result.root_pane.pane_id' <<<"$resp")"
 
 find "$state_dir" -name 'prompt-*.txt' -mmin +1440 -delete 2>/dev/null || true
