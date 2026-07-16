@@ -1,0 +1,20 @@
+id = "leon.new-task"
+name = "New Task"
+version = "0.1.0"
+min_herdr_version = "0.7.0"
+description = "Pick a project directory, open a new tab in its space, and launch claude with your prompt."
+platforms = ["macos", "linux"]
+
+[[actions]]
+id = "open"
+title = "New task: pick dir, launch claude"
+contexts = ["pane", "workspace"]
+command = ["bash", "scripts/open.sh"]
+
+[[panes]]
+id = "picker"
+title = "New Task"
+placement = "popup"
+width = "70%"
+height = "60%"
+command = ["bash", "scripts/picker.sh"]
