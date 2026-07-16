@@ -159,7 +159,7 @@ else
   fi
 fi
 
-printf '\ndir:  %s\n\nPrompt — enter/cmd+enter: launch · shift+enter: newline · esc: cancel\n(paste is safe; empty prompt opens claude without one)\n\n' "$dir"
+printf '\ndir:  %s\n\nPrompt — enter: launch · shift+enter: newline · esc: cancel\n(paste is safe; empty prompt opens claude without one)\n\n' "$dir"
 set +e
 prompt="$(python3 "$plugin_root/scripts/prompt-input.py")"
 input_status=$?

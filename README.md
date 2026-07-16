@@ -26,13 +26,12 @@ Then `herdr server reload-config`.
 
 - `alt+n` (or action "New task: pick dir, launch claude")
 - Pick a directory, or type a path (offers to create it if missing)
-- Paste/type the task prompt: `enter` or `cmd+enter` launches, `shift+enter`/`alt+enter` inserts a newline, pasted newlines stay literal (bracketed paste), `Ctrl-D` still works; empty prompt just opens `claude`
+- Paste/type the task prompt: `enter` launches, `shift+enter`/`alt+enter` inserts a newline, pasted newlines stay literal (bracketed paste), `Ctrl-D` still works; empty prompt just opens `claude`
 - `Esc` anywhere cancels
 
-`cmd+enter` requires the terminal to forward it; for Ghostty add
-`keybind = super+enter=text:\x1b[13;9u` (else macOS default toggles fullscreen).
 The reader accepts both CSI-u (`ESC[13;<mod>u`) and xterm modifyOtherKeys
-(`ESC[27;<mod>;13~`) Enter encodings.
+(`ESC[27;<mod>;13~`) Enter encodings; a modifier-Enter with `super` also
+submits, so `cmd+enter` works too in terminals that forward it.
 
 Requires `fzf`, `jq`, and `python3`.
 
